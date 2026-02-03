@@ -1,0 +1,116 @@
+# 微管3D点云拼接配置文件
+
+# ZOLA-3D 真实数据集配置
+zola3d_dataset:
+  data_path: "C:\\Users\\Administrator\\datasets\\ZOLA-3D microtubules\\sample-1\\data.csv"
+  unit: "um"                   # 输出单位: nm/um
+  quality_filter:
+    enabled: true
+    max_chi2: 2.0
+    max_uncertainty: null      # 最大不确定度阈值
+    min_intensity: null        # 最小强度阈值
+
+# 数据生成配置 (模拟数据)
+data_generation:
+  # 微管参数
+  microtubule:
+    num_tubes: 50              # 微管数量
+    length_range: [5.0, 20.0]  # 微管长度范围 (μm)
+    diameter: 0.025            # 微管直径 (μm)
+    curvature_range: [0, 0.1]  # 曲率范围
+    
+  # 视场参数
+  field_of_view:
+    size: [10.0, 10.0, 5.0]    # 单个视场大小 (μm)
+    grid: [2, 2]               # 视场网格 (rows x cols) - 减少网格以增加重叠
+    overlap: 0.4               # 重叠区域比例 - 增加到40%
+    
+  # 定位噪声
+  localization:
+    sigma_xy: 0.02             # XY定位精度 (μm)
+    sigma_z: 0.05              # Z定位精度 (μm)
+
+# 扰动配置 (benchmark)
+perturbation:
+  # Z轴扰动
+  z_shift:
+    enabled: true
+    range: [-0.2, 0.2]         # Z偏移范围 (μm) - 减小扰动
+    
+  # 尺度扰动
+  scale:
+    enabled: true
+    range: [0.99, 1.01]        # 尺度因子范围 - 减小扰动
+    
+  # 旋转扰动
+  rotation:
+    enabled: false             # 暂时禁用旋转扰动
+    max_angle: 1.0             # 最大旋转角度 (度)
+
+# 配准算法配置
+registration:
+  # 刚性配准 (ICP)
+  rigid:
+    max_iterations: 50
+    tolerance: 1e-6
+    max_correspondence_distance: 0.5
+    
+  # 非刚性配准 (CPD)
+  non_rigid:
+    max_iterations: 100
+    tolerance: 1e-5
+    beta: 2.0                  # 刚度参数
+    lambda_: 3.0               # 正则化参数
+
+# 不确定度建模配置
+uncertainty:
+  model_type: "anisotropic"    # isotropic/anisotropic
+  confidence_level: 0.95       # 置信水平
+  prior_sigma: 0.03            # 先验不确定度
+
+# GMM融合配置
+gmm_fusion:
+  n_components_range: [2, 10]  # GMM分量数范围
+  covariance_type: "full"      # full/tied/diag/spherical
+  max_iterations: 200
+  tolerance: 1e-4
+  error_aware_weight: true     # 误差感知加权
+
+# 去重配置
+deduplication:
+  strategy: "adaptive"         # fixed/adaptive/density_based
+  base_threshold: 0.05         # 基础去重阈值 (μm)
+  adaptive_params:
+    min_threshold: 0.02
+    max_threshold: 0.15
+    density_factor: 0.5
+  # 3D特定参数
+  z_weight: 1.5                # Z方向权重 (因为Z精度较低)
+
+# 评估指标配置
+evaluation:
+  metrics:
+    - "rmse"
+    - "hausdorff"
+    - "chamfer"
+    - "precision_recall"
+    - "coverage"
+  ground_truth_tolerance: 0.1  # Ground truth匹配容差
+
+# 可视化配置
+visualization:
+  backend: "plotly"            # plotly/open3d/matplotlib
+  colors:
+    original: "#2ecc71"
+    fused: "#3498db"
+    ground_truth: "#e74c3c"
+    overlap: "#f39c12"
+  point_size: 2
+  save_format: "html"          # html/png/pdf
+
+# 输出配置
+output:
+  base_dir: "results"
+  save_intermediate: true
+  log_level: "INFO"
+
